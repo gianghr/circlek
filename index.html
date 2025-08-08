@@ -1,0 +1,104 @@
+
+<!DOCTYPE html>
+<html>
+  <head>
+    <base target="_top">
+    <style>
+      body { font-family: Arial; padding: 20px; max-width: 480px; margin: auto; }
+      h2 { color: #ed1c24; text-align: center; }
+      input, button {
+        width: 100%; padding: 10px; margin-top: 10px;
+        font-size: 16px; border-radius: 5px; border: 1px solid #ccc;
+      }
+      button {
+        background: #ed1c24; color: #fff; font-weight: bold; cursor: pointer;
+      }
+      button:hover { background: #c8101e; }
+      .note {
+        font-size: 14px;
+        background: #fff0f0;
+        padding: 10px;
+        margin-top: 10px;
+        border-left: 4px solid #ed1c24;
+      }
+    </style>
+  </head>
+  <body>
+    <h2>Circle K - Nộp Hồ Sơ Online</h2>
+    <input type="text" id="sdt" placeholder="Nhập SĐT của bạn">
+    <button onclick="kiemTraSDT()">Bắt đầu</button>
+    <div id="ketQua"></div>
+
+    <script>
+      function kiemTraSDT() {
+        const sdt = document.getElementById("sdt").value.trim();
+        if (!sdt.match(/^0\d{9}$/)) return alert("Số điện thoại không hợp lệ");
+        document.getElementById("ketQua").innerHTML = "Đang kiểm tra...";
+        google.script.run.withSuccessHandler(function (name) {
+          if (name) {
+            document.getElementById("ketQua").innerHTML = `
+              <div class='note'>
+                <strong>Circle K xin chào, ${name}</strong><br>
+                Hãy chuyển ảnh chụp CCCD công chứng, ảnh chụp thẻ Sinh viên, ảnh chụp Giấy khám sức khoẻ thành 1 file PDF (dưới 3MB).<br>
+                Tải CamScanner trên CHPlay hoặc Appstore để gộp ảnh vào file PDF.<br>
+                Đừng quên thường xuyên cập nhật tình trạng hồ sơ tại link tra cứu kết quả.<br>
+              </div>
+              <form id="uploadForm">
+                <input type="file" name="hoso" id="hoso" accept="application/pdf" required><br>
+                <button type="submit">📤 Nộp hồ sơ</button>
+              </form>
+            `;
+            attachUploadHandler(sdt);
+          } else {
+            document.getElementById("ketQua").innerHTML = "❌ Không tìm thấy số điện thoại trong danh sách.";
+          }
+        }).getNameByPhone(sdt);
+      }
+
+      function attachUploadHandler(sdt) {
+        document.getElementById("uploadForm").addEventListener("submit", function (e) {
+          e.preventDefault();
+          const file = document.getElementById("hoso").files[0];
+          if (!file || file.type !== "application/pdf" || file.size > 3 * 1024 * 1024) {
+            alert("Chỉ nhận file PDF dưới 3MB");
+            return;
+          }
+
+          document.getElementById("uploadForm").innerHTML = `<em>Đang gửi hồ sơ, vui lòng đợi...</em>`;
+
+          const reader = new FileReader();
+          reader.onload = function (e) {
+            const base64 = e.target.result.split(",")[1];
+            const formData = new FormData();
+            formData.append("sdt", sdt);
+            formData.append("contents", base64);
+            formData.append("type", file.type);
+
+            fetch("https://script.google.com/macros/s/AKfycbwQ5yZKzQ72LOpa5iE-3z_126xOukeT6e7MxFAv-WrBEhLN5fRfUQ8VwD7PeFGeU8Asdg/exec", {
+              method: "POST",
+              body: formData,
+            })
+              .then((r) => r.text())
+              .then((t) => {
+                document.getElementById("uploadForm").outerHTML = `
+                  <p style="color: green;"><strong>${t}</strong></p>
+                  <div style="margin-top:20px;">
+                    <iframe 
+                      src="https://docs.google.com/forms/d/e/1FAIpQLScAwIBkNtPYOcLyfPGOtQxuiFwZkCPZJydidYUHVgHED9bzxg/viewform?embedded=true" 
+                      width="100%" height="1600" frameborder="0" marginheight="0" marginwidth="0" style="border:1px solid #ccc;">
+                      Đang tải biểu mẫu...
+                    </iframe>
+                  </div>
+                `;
+              })
+              .catch((err) => {
+                document.getElementById("uploadForm").innerHTML =
+                  `<p style="color:red;">Lỗi khi gửi hồ sơ: ${err}</p>`;
+              });
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+    </script>
+  </body>
+</html>
