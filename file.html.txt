@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Circle K Form</title>
+  <style>
+    body, html {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+    }
+    iframe {
+      width: 100%;
+      height: 100vh;
+      border: none;
+    }
+  </style>
+</head>
+<body>
+  <iframe src="https://script.google.com/macros/s/AKfycbwGB1IALfyIGjCyoQn70FqqwUJX-vTLLL_wxpmBWnrpTb0T_uXAqLYGgkyqLnSJ6fTI/exec"></iframe>
+</body>
+</html>
